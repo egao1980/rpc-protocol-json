@@ -14,6 +14,11 @@
 (defun %parse (string)
   (json-protocol:decode string))
 
+(defun %id (id)
+  "Wire value of a request/response ID: NIL (unknown) is JSON null, never
+   false (JSON-RPC 2.0 §5, #7)."
+  (if (null id) :null id))
+
 (defun %object (&rest kvs)
   (let ((h (make-hash-table :test 'equal)))
     (loop for (k v) on kvs by #'cddr
@@ -27,7 +32,7 @@
   (%json (%object "jsonrpc" "2.0"
                   "method" method
                   "params" (or params #())
-                  "id" id)))
+                  "id" (%id id))))
 
 (defmethod rpc-protocol:encode-notification-using-codec
     ((codec jsonrpc-codec) method params &key)
@@ -39,14 +44,14 @@
 (defmethod rpc-protocol:encode-response-using-codec
     ((codec jsonrpc-codec) result &key (id 1))
   (declare (ignore codec))
-  (%json (%object "jsonrpc" "2.0" "result" result "id" id)))
+  (%json (%object "jsonrpc" "2.0" "result" result "id" (%id id))))
 
 (defmethod rpc-protocol:encode-error-response-using-codec
     ((codec jsonrpc-codec) code message &key id data)
   (declare (ignore codec))
   (let ((err (%object "code" code "message" message)))
     (when data (setf (gethash "data" err) data))
-    (%json (%object "jsonrpc" "2.0" "error" err "id" id))))
+    (%json (%object "jsonrpc" "2.0" "error" err "id" (%id id)))))
 
 (defmethod rpc-protocol:decode-message-using-codec ((codec jsonrpc-codec) source)
   (declare (ignore codec))
