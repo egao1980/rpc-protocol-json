@@ -17,6 +17,7 @@ Server and client transports use these; none keeps its own copy.
 ```lisp
 (rpc-protocol-json:classify-request body)            ; → :request msg | :notification msg | :batch items | :error wire code
 (rpc-protocol-json:classify-request body :batch nil :params :object)  ; MCP: no batches, object params
+;; :params :any (default) takes any value, :structured object or array (JSON-RPC 2.0 4.2)
 (rpc-protocol-json:response-result reply)            ; → result, or RPC-ERROR (never TYPE-ERROR)
 (rpc-protocol-json:encode-condition-response c :id 7) ; -32603 "internal error" unless *expose-internal-errors*
 ```

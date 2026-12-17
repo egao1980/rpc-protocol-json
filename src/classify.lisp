@@ -10,12 +10,15 @@
 ;;;;                    or :ERROR (an element is checked like a lone request)
 ;;;;     :ERROR         the error response to send (a wire string); CODE, the
 ;;;;                    third value, is its code
+;;;;   PARAMS: :ANY takes any "params" value (RPC-PROTOCOL:ENCODE-REQUEST sends
+;;;;   any value), :STRUCTURED an object or an array (JSON-RPC 2.0 section
+;;;;   4.2), :OBJECT an object (MCP).
 ;;;;   Errors: -32700 "parse error" (not JSON). -32600 "invalid request":
 ;;;;   not an object; an empty array; an array when BATCH is NIL; "jsonrpc"
 ;;;;   not "2.0"; "method" missing or not a string; "id" not a string, an
-;;;;   integer or null; "params" not an object or array (PARAMS :ANY) or not
-;;;;   an object (PARAMS :OBJECT). The answer carries the request's id when
-;;;;   that id is valid, else null (JSON-RPC 2.0 section 5).
+;;;;   integer or null; "params" not what PARAMS takes. The answer carries
+;;;;   the request's id when that id is valid, else null (JSON-RPC 2.0
+;;;;   section 5).
 ;;;;
 ;;;; (RESPONSE-RESULT message) → the "result" of a response. MESSAGE is the
 ;;;; decoded response or its text. An "error" object signals RPC-ERROR with
@@ -57,8 +60,11 @@
                (invalid "invalid request: jsonrpc must be \"2.0\"" answer-id))
               ((not (stringp method))
                (invalid "invalid request: method must be a string" answer-id))
-              ((not (or (null params) (hash-table-p params)
-                        (and (eq params-mode :any) (vectorp params) (not (stringp params)))))
+              ((not (case params-mode
+                      (:any t)
+                      (:structured (or (null params) (hash-table-p params)
+                                       (and (vectorp params) (not (stringp params)))))
+                      (:object (or (null params) (hash-table-p params)))))
                (invalid (if (eq params-mode :object)
                             "invalid request: params must be an object"
                             "invalid request: params must be an object or an array")
@@ -69,7 +75,7 @@
 (defun classify-request (text &key (batch t) (params :any))
   "Check the JSON-RPC 2.0 request TEXT: (values KIND VALUE CODE) (file header of
 classify.lisp)."
-  (check-type params (member :any :object))
+  (check-type params (member :any :structured :object))
   (let ((msg (handler-case (rpc-protocol:decode-message text)
                ;; any decoder failure is a parse error of the peer's text
                (error ()

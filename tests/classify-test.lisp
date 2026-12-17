@@ -13,7 +13,7 @@
 (deftest-parametrize classify-request-errors
     ((text code id)
      :ids ("truncated" "scalar" "string" "null" "empty-batch" "no-version" "old-version"
-           "method-number" "no-method" "id-object" "id-float" "params-scalar")
+           "method-number" "no-method" "id-object" "id-float")
      ("{\"jsonrpc\"" rpc-protocol:+parse-error+ :null)
      ("42" rpc-protocol:+invalid-request+ :null)
      ("\"ping\"" rpc-protocol:+invalid-request+ :null)
@@ -24,9 +24,7 @@
      ("{\"jsonrpc\":\"2.0\",\"method\":42,\"id\":1}" rpc-protocol:+invalid-request+ 1)
      ("{\"jsonrpc\":\"2.0\",\"id\":1}" rpc-protocol:+invalid-request+ 1)
      ("{\"jsonrpc\":\"2.0\",\"method\":\"ping\",\"id\":{}}" rpc-protocol:+invalid-request+ :null)
-     ("{\"jsonrpc\":\"2.0\",\"method\":\"ping\",\"id\":1.5}" rpc-protocol:+invalid-request+ :null)
-     ("{\"jsonrpc\":\"2.0\",\"method\":\"ping\",\"params\":3,\"id\":1}"
-      rpc-protocol:+invalid-request+ 1))
+     ("{\"jsonrpc\":\"2.0\",\"method\":\"ping\",\"id\":1.5}" rpc-protocol:+invalid-request+ :null))
   (multiple-value-bind (kind value error-code) (rpc-protocol-json:classify-request text)
     (ok (eq :error kind) (format nil "~a: :ERROR, got ~s" text kind))
     (ok (eql code error-code) "the third value is the code")
@@ -51,12 +49,20 @@
   (ok (eq :request (rpc-protocol-json:classify-request
                     "{\"jsonrpc\":\"2.0\",\"method\":\"m\",\"id\":\"a\"}"))))
 
-(deftest classify-request-params-object-only
-  (let ((text "{\"jsonrpc\":\"2.0\",\"method\":\"ping\",\"params\":[1],\"id\":1}"))
-    (ok (eq :request (rpc-protocol-json:classify-request text)) "arrays by default")
+(deftest classify-request-params-modes
+  (let ((array "{\"jsonrpc\":\"2.0\",\"method\":\"ping\",\"params\":[1],\"id\":1}")
+        (scalar "{\"jsonrpc\":\"2.0\",\"method\":\"echo\",\"params\":\"hi\",\"id\":1}"))
+    (ok (eq :request (rpc-protocol-json:classify-request scalar))
+        ":ANY (default): any value, as RPC-PROTOCOL:ENCODE-REQUEST sends it")
+    (ok (eq :request (rpc-protocol-json:classify-request array :params :structured)))
     (multiple-value-bind (kind value code)
-        (rpc-protocol-json:classify-request text :params :object)
-      (ok (eq :error kind))
+        (rpc-protocol-json:classify-request scalar :params :structured)
+      (ok (eq :error kind) ":STRUCTURED: no scalar")
+      (ok (eql rpc-protocol:+invalid-request+ code))
+      (ok (eql 1 (third (%error-of value)))))
+    (multiple-value-bind (kind value code)
+        (rpc-protocol-json:classify-request array :params :object)
+      (ok (eq :error kind) ":OBJECT: no array")
       (ok (eql rpc-protocol:+invalid-request+ code))
       (ok (eql 1 (third (%error-of value)))))))
 
