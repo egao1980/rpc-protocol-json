@@ -1,5 +1,5 @@
 (defsystem "rpc-protocol-json"
-  :version "0.1.2"
+  :version "0.2.0"
   :description "JSON-RPC 2.0 codec for rpc-protocol"
   :author "Nikolai Matiushev"
   :license "MIT"
@@ -8,7 +8,8 @@
   :serial t
   :pathname "src"
   :components ((:file "package")
-               (:file "codec"))
+               (:file "codec")
+               (:file "classify"))
   :in-order-to ((test-op (test-op "rpc-protocol-json/tests"))))
 
 (defsystem "rpc-protocol-json/tests"
@@ -16,7 +17,8 @@
   :pathname "tests"
   :serial t
   :components ((:file "package")
-               (:file "codec-test"))
+               (:file "codec-test")
+               (:file "classify-test"))
   :perform (test-op (o c)
              (unless (symbol-call :rove :run c)
                (error "tests failed for ~A" (component-name c)))))
