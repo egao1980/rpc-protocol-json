@@ -1,9 +1,9 @@
 (defsystem "rpc-protocol-json"
-  :version "0.2.0"
+  :version "0.2.1"
   :description "JSON-RPC 2.0 codec for rpc-protocol"
   :author "Nikolai Matiushev"
   :license "MIT"
-  :depends-on ("rpc-protocol" "json-protocol" "json-backend-jzon")
+  :depends-on ("rpc-protocol" (:version "json-protocol" "0.22.0"))
   :properties (:cl-repo (:ci (:with ("dissect"))))
   :serial t
   :pathname "src"
